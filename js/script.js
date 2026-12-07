@@ -239,10 +239,18 @@ if (weatherOutput) {
 const nextEvent = document.getElementById("next-event");
 if (nextEvent) {
   const soonest = [...events].sort((a, b) => a.daysFromNow - b.daysFromNow)[0];
+  // RSVPs are saved by the Events page (see section 5)
+  const savedRsvps = loadSaved("campusRsvps", []);
+  const goingBadge = savedRsvps.includes(soonest.id)
+    ? '<span class="badge bg-success ms-2">✓ Going</span>'
+    : "";
+  const rsvpSummary = savedRsvps.length
+    ? `You have RSVP'd to ${savedRsvps.length} event(s). `
+    : "";
   nextEvent.innerHTML = `
-    <p class="fw-semibold mb-1">${soonest.title}</p>
+    <p class="fw-semibold mb-1">${soonest.title}${goingBadge}</p>
     <p class="small text-muted mb-2">${formatEventDate(soonest.daysFromNow)} · ${soonest.time} · ${soonest.place}</p>
-    <a href="events.html" class="small">See all events →</a>`;
+    <p class="small mb-0">${rsvpSummary}<a href="events.html">See all events →</a></p>`;
 }
 
 /* ---------------------------------------------------------
@@ -250,8 +258,14 @@ if (nextEvent) {
    --------------------------------------------------------- */
 const eventList = document.getElementById("event-list");
 
-// Keeps track of which events the user has RSVP'd to (by id)
-const rsvps = new Set();
+// Keeps track of which events the user has RSVP'd to (by id).
+// The ids are saved in localStorage, so RSVPs survive a page reload
+// and the home page can show them too.
+const rsvps = new Set(loadSaved("campusRsvps", []));
+
+function saveRsvps() {
+  saveData("campusRsvps", [...rsvps]); // a Set can't be stored directly, so save it as an array
+}
 
 // Draws the event cards; "category" decides which events are shown
 function renderEvents(category) {
@@ -283,6 +297,7 @@ function renderEvents(category) {
 if (eventList) {
   let currentCategory = "all";
   renderEvents(currentCategory);
+  document.getElementById("rsvp-count").textContent = rsvps.size; // saved RSVPs from last visit
 
   // Event: clicking a filter button changes which category is visible
   const filterButtons = document.querySelectorAll("#event-filters button");
@@ -314,6 +329,7 @@ if (eventList) {
     } else {
       rsvps.add(id);
     }
+    saveRsvps();
     document.getElementById("rsvp-count").textContent = rsvps.size;
     renderEvents(currentCategory);
   });
