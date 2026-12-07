@@ -75,18 +75,36 @@ select:focus-visible {
   color: #1b1b1b; /* dark text keeps good contrast on orange */
   font-weight: 600;
 }
-.btn-accent:hover {
+/* Hover keeps dark text: white on #e76f51 was only 3.1:1 contrast,
+   dark text on it is 5.6:1 and passes WCAG AA */
+.btn-accent:hover,
+.btn-accent:focus {
   background-color: #e76f51;
+  color: #1b1b1b;
+}
+/* Active state for the outline button (used by the event filters) */
+.btn-outline-brand:focus,
+.btn-outline-brand:active {
+  background-color: var(--brand);
   color: #fff;
+}
+
+/* Links on the off-white background: Bootstrap's default blue was 4.2:1,
+   this darker blue is 6:1 */
+a:not(.btn):not(.nav-link):not(.navbar-brand):not(.link-light):not(.feature-card) {
+  color: #0a58ca;
 }
 
 /* ---------- 5. Home page hero ---------- */
 .hero {
   background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 100%);
 }
+/* The small label above the title was light teal (#a8dadc, 3:1 contrast).
+   White with bold text passes AA on the whole gradient. */
 .hero-kicker {
   letter-spacing: 0.1em;
-  color: #a8dadc;
+  color: #fff;
+  font-weight: 600;
 }
 
 /* ---------- 6. Cards ---------- */
