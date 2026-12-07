@@ -428,6 +428,41 @@ if (clubList) {
     clubChoice.appendChild(option);
   });
 
+  // Join requests the user has already sent: [{ club, date }].
+  // Saved in localStorage so the list is still there after a reload.
+  let myRequests = loadSaved("campusClubRequests", []);
+  const requestList = document.getElementById("my-requests");
+  const clearButton = document.getElementById("clear-requests");
+  const message = document.getElementById("form-message");
+
+  // Draws the "My requests" list (built with DOM methods, not innerHTML,
+  // because the data originally came from a form)
+  function renderRequests() {
+    requestList.replaceChildren();
+    if (myRequests.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "list-group-item px-0 text-muted";
+      empty.textContent = "You haven't asked to join any clubs yet.";
+      requestList.appendChild(empty);
+    }
+    myRequests.forEach((request) => {
+      const item = document.createElement("li");
+      item.className = "list-group-item px-0";
+      item.textContent = `${request.club} (sent ${request.date})`;
+      requestList.appendChild(item);
+    });
+    clearButton.classList.toggle("d-none", myRequests.length === 0);
+  }
+  renderRequests();
+
+  // Shows a Bootstrap alert under the form; "type" is success or warning
+  function showMessage(text, type) {
+    const alertBox = document.createElement("div");
+    alertBox.className = `alert alert-${type} mb-0`;
+    alertBox.textContent = text; // textContent, because the name is typed by the user
+    message.replaceChildren(alertBox);
+  }
+
   // Event: validate the join form when it is submitted
   const form = document.getElementById("join-form");
   form.addEventListener("submit", (e) => {
@@ -440,16 +475,28 @@ if (clubList) {
     const name = document.getElementById("student-name").value.trim();
     const club = clubChoice.value;
 
-    // MVP: no backend yet, so we just confirm on screen.
-    // TODO (final version): send this data to a form service or API.
-    // textContent (not innerHTML) is used because the name is typed by the user
-    const message = document.getElementById("form-message");
-    const alertBox = document.createElement("div");
-    alertBox.className = "alert alert-success mb-0";
-    alertBox.textContent = `Thanks, ${name}! Your request to join the ${club} was sent.`;
-    message.replaceChildren(alertBox);
+    // Don't allow two requests for the same club
+    if (myRequests.some((request) => request.club === club)) {
+      showMessage(`You already asked to join the ${club}.`, "warning");
+      return;
+    }
+
+    // No backend: the request is confirmed on screen and kept in localStorage
+    const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    myRequests.push({ club, date });
+    saveData("campusClubRequests", myRequests);
+    renderRequests();
+    showMessage(`Thanks, ${name}! Your request to join the ${club} was sent.`, "success");
 
     form.reset();
     form.classList.remove("was-validated");
+  });
+
+  // Event: remove all saved requests
+  clearButton.addEventListener("click", () => {
+    myRequests = [];
+    saveData("campusClubRequests", myRequests);
+    renderRequests();
+    message.replaceChildren();
   });
 }
