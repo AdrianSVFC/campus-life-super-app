@@ -3,12 +3,27 @@
    One file is shared by every page. Each feature first checks
    whether its HTML element exists, so it only runs on the page
    that needs it.
+
+   Sections:
+     1. Data (events, menu, clubs)
+     2. Helper functions (dates, weather codes, localStorage)
+     3. Shared features (footer year)
+     4. Home page (greeting, weather API + forecast, next event)
+     5. Events page (filters, RSVPs)
+     6. Dining page (menu by day, open/closed badge)
+     7. Clubs page (search, join form, saved requests)
+
+   localStorage keys used by the app:
+     campusTempUnit      "fahrenheit" or "celsius"
+     campusRsvps         array of event ids
+     campusClubRequests  array of { club, date }
    ========================================================= */
 
 /* ---------------------------------------------------------
    1. DATA
-   For the MVP the events, menu and clubs are stored in arrays.
-   Later they could come from an API or a JSON file.
+   Events, menu and clubs are stored in arrays/objects because
+   the college has no public API for them. Live data comes from
+   the Open-Meteo weather API (section 4b).
    --------------------------------------------------------- */
 
 // Campus location used by the weather API (Blue Mountain, Mississippi)
