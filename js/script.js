@@ -73,6 +73,26 @@ function describeWeather(code) {
   return { text: "Thunderstorm", icon: "⛈️" };
 }
 
+// localStorage helpers. Reading and writing are wrapped in try/catch
+// because storage can be blocked (for example in private browsing);
+// the app still works then, it just doesn't remember anything.
+function loadSaved(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function saveData(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn("Could not save to localStorage:", error);
+  }
+}
+
 /* ---------------------------------------------------------
    3. SHARED FEATURES (run on every page)
    --------------------------------------------------------- */
@@ -100,19 +120,41 @@ if (greeting) {
   }
 }
 
-// 4b. API INTEGRATION: live weather from Open-Meteo (free, no API key needed)
+// 4b. API INTEGRATION: live weather and a 5-day forecast from Open-Meteo
+//     (free, no API key needed). Docs: https://open-meteo.com/en/docs
 const weatherOutput = document.getElementById("weather-output");
+const forecastList = document.getElementById("forecast");
+const unitToggle = document.getElementById("unit-toggle");
+
+// Temperature unit: "fahrenheit" or "celsius". The user's last choice is
+// remembered with localStorage so it stays the same on the next visit.
+let tempUnit = loadSaved("campusTempUnit", "fahrenheit");
+
+// Short label for the current unit, e.g. "°F"
+function unitSymbol() {
+  return tempUnit === "fahrenheit" ? "°F" : "°C";
+}
+
+// Updates the toggle button so it always offers the OTHER unit
+function updateUnitButton() {
+  const other = tempUnit === "fahrenheit" ? "Celsius" : "Fahrenheit";
+  unitToggle.textContent = tempUnit === "fahrenheit" ? "°C" : "°F";
+  unitToggle.setAttribute("aria-label", `Show temperatures in ${other}`);
+}
 
 async function loadWeather() {
   weatherOutput.innerHTML = '<p class="text-muted">Loading weather…</p>';
 
-  // Build the request URL with the data we want
+  // Build the request URL with the data we want.
+  // The unit is sent to the API, so it does the conversion for us.
+  const windUnit = tempUnit === "fahrenheit" ? "mph" : "kmh";
   const url =
     "https://api.open-meteo.com/v1/forecast" +
     `?latitude=${CAMPUS.lat}&longitude=${CAMPUS.lon}` +
     "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m" +
-    "&daily=temperature_2m_max,temperature_2m_min" +
-    "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=1";
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+    `&temperature_unit=${tempUnit}&wind_speed_unit=${windUnit}` +
+    "&timezone=America%2FChicago&forecast_days=6";
 
   try {
     const response = await fetch(url);
@@ -126,31 +168,71 @@ async function loadWeather() {
     const weather = describeWeather(current.weather_code);
     const high = Math.round(data.daily.temperature_2m_max[0]);
     const low = Math.round(data.daily.temperature_2m_min[0]);
+    const unit = unitSymbol();
+    const windLabel = windUnit === "mph" ? "mph" : "km/h";
 
-    // Render the result into the card
+    // Render today's weather into the card
     weatherOutput.innerHTML = `
       <div class="d-flex align-items-center gap-3 mb-2">
         <span class="fs-1" aria-hidden="true">${weather.icon}</span>
-        <span class="weather-temp">${Math.round(current.temperature_2m)}°F</span>
+        <span class="weather-temp">${Math.round(current.temperature_2m)}${unit}</span>
       </div>
       <p class="mb-1 fw-semibold">${weather.text}</p>
       <ul class="list-unstyled small text-muted mb-0">
-        <li>Feels like ${Math.round(current.apparent_temperature)}°F</li>
-        <li>High ${high}°F · Low ${low}°F</li>
-        <li>Wind ${Math.round(current.wind_speed_10m)} mph</li>
+        <li>Feels like ${Math.round(current.apparent_temperature)}${unit}</li>
+        <li>High ${high}${unit} · Low ${low}${unit}</li>
+        <li>Wind ${Math.round(current.wind_speed_10m)} ${windLabel}</li>
       </ul>`;
+
+    renderForecast(data.daily, unit);
+
+    // Show when the data was last loaded
+    const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    document.getElementById("weather-updated").textContent = `Updated at ${time}`;
   } catch (error) {
     // If the request fails, show a friendly message instead of breaking the page
     console.error("Weather request failed:", error);
     weatherOutput.innerHTML =
       '<p class="text-danger mb-0">Sorry, the weather could not be loaded. Please try again.</p>';
+    forecastList.innerHTML = "";
   }
 }
 
+// Draws one small box per day. Index 0 is today (already shown above),
+// so the forecast starts at index 1.
+function renderForecast(daily, unit) {
+  forecastList.innerHTML = daily.time
+    .slice(1)
+    .map((dateString, i) => {
+      const day = i + 1;
+      const info = describeWeather(daily.weather_code[day]);
+      // Adding "T12:00" avoids the date shifting a day because of time zones
+      const name = new Date(`${dateString}T12:00`).toLocaleDateString("en-US", { weekday: "short" });
+      return `
+        <li class="forecast-day text-center">
+          <span class="d-block small fw-semibold">${name}</span>
+          <span class="d-block fs-4" role="img" aria-label="${info.text}">${info.icon}</span>
+          <span class="d-block small">${Math.round(daily.temperature_2m_max[day])}${unit}</span>
+          <span class="d-block small text-muted">${Math.round(daily.temperature_2m_min[day])}${unit}</span>
+        </li>`;
+    })
+    .join("");
+}
+
 if (weatherOutput) {
+  updateUnitButton();
   loadWeather(); // load once when the page opens
+
   // Event: clicking "Refresh" requests fresh data from the API
   document.getElementById("refresh-weather").addEventListener("click", loadWeather);
+
+  // Event: switch °F / °C, remember the choice and reload the data
+  unitToggle.addEventListener("click", () => {
+    tempUnit = tempUnit === "fahrenheit" ? "celsius" : "fahrenheit";
+    saveData("campusTempUnit", tempUnit);
+    updateUnitButton();
+    loadWeather();
+  });
 }
 
 // 4c. "Next up" preview: shows the soonest event from the events array
