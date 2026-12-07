@@ -62,17 +62,26 @@
         <section class="col-lg-5" aria-labelledby="weather-heading">
           <div class="card h-100 shadow-sm">
             <div class="card-body">
-              <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex justify-content-between align-items-start gap-2">
                 <h2 id="weather-heading" class="h4 card-title">Campus Weather</h2>
-                <button id="refresh-weather" class="btn btn-sm btn-outline-secondary" type="button">
-                  Refresh
-                </button>
+                <div class="d-flex gap-2">
+                  <!-- Switches between Fahrenheit and Celsius (the choice is saved in localStorage) -->
+                  <button id="unit-toggle" class="btn btn-sm btn-outline-secondary" type="button"
+                          aria-label="Show temperatures in Celsius">°C</button>
+                  <button id="refresh-weather" class="btn btn-sm btn-outline-secondary" type="button">
+                    Refresh
+                  </button>
+                </div>
               </div>
               <p class="text-muted small mb-3">Blue Mountain, MS</p>
               <!-- aria-live announces updates to screen readers when the data arrives -->
               <div id="weather-output" aria-live="polite">
                 <p class="text-muted">Loading weather…</p>
               </div>
+              <!-- 5-day forecast, also from the Open-Meteo API -->
+              <h3 class="h6 text-uppercase text-muted mt-4 mb-2">Next 5 days</h3>
+              <ul id="forecast" class="forecast-row list-unstyled d-flex gap-2 mb-0"></ul>
+              <p id="weather-updated" class="small text-muted mt-2 mb-0"></p>
             </div>
           </div>
         </section>
