@@ -135,6 +135,14 @@ a:not(.btn):not(.nav-link):not(.navbar-brand):not(.link-light):not(.feature-card
   line-height: 1;
 }
 
+/* 5-day forecast: one small box per day */
+.forecast-day {
+  flex: 1 0 3.5rem;
+  background-color: var(--soft);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.25rem;
+}
+
 /* ---------- 7. Events page ---------- */
 .event-card .badge {
   text-transform: capitalize;
@@ -162,10 +170,62 @@ a:not(.btn):not(.nav-link):not(.navbar-brand):not(.link-light):not(.feature-card
   color: var(--brand);
 }
 
-/* ---------- 10. Small screens ---------- */
-@media (max-width: 576px) {
+/* ---------- 10. Responsive breakpoints ----------
+   Bootstrap's grid handles the columns; these media queries adjust
+   sizes and spacing that the grid does not control.
+   Breakpoints match Bootstrap's: 576px (phones), 768px (tablets), 992px (desktop). */
+
+/* Phones */
+@media (max-width: 575.98px) {
   .weather-temp {
     font-size: 2.4rem;
+  }
+  /* Smaller hero title so long greetings don't wrap into 3 lines */
+  .hero h1 {
+    font-size: 2rem;
+  }
+  .hero .btn-lg {
+    width: 100%; /* full-width call-to-action is easier to tap */
+  }
+  /* Filter buttons share the row evenly instead of leaving gaps */
+  #event-filters .btn {
+    flex: 1 1 auto;
+  }
+  /* Forecast days scroll sideways instead of squeezing */
+  .forecast-row {
+    overflow-x: auto;
+  }
+  .page-header h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* Tablets */
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .hero .container {
+    padding-top: 2.5rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+  /* Bigger touch targets in the collapsed mobile menu */
+  .navbar-nav .nav-link {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+}
+
+/* Desktop */
+@media (min-width: 992px) {
+  /* Keep the hero text at a readable line length on wide screens */
+  .hero .lead {
+    max-width: 40rem;
+  }
+  /* Underline effect on nav links only where a mouse is likely */
+  .navbar-nav .nav-link {
+    border-bottom: 2px solid transparent;
+  }
+  .navbar-nav .nav-link:hover,
+  .navbar-nav .nav-link.active {
+    border-bottom-color: var(--accent);
   }
 }
 
